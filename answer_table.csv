@@ -1,0 +1,16 @@
+question,answer,query
+1,delivered=316981,SELECT COUNT(*) AS delivered FROM m
+2,"city=Bengaluru, net_gmv=32123771.74; city=Mumbai, net_gmv=29164027.49; city=Gurugram, net_gmv=17017372.66; city=Hyderabad, net_gmv=16815852.52","SELECT city, ROUND(SUM(gmv-refund_gmv),2) AS net_gmv FROM m WHERE since_launch GROUP BY city ORDER BY net_gmv DESC"
+3,night_share_pct=16.89,"SELECT ROUND(100*AVG(is_night::INT),2) AS night_share_pct FROM m WHERE since_launch"
+4,"is_night=False, aov=575.3; is_night=True, aov=475.08","SELECT is_night, ROUND(AVG(gmv),2) AS aov FROM m WHERE since_launch GROUP BY is_night ORDER BY is_night"
+5,"is_night=False, on_time_pct=66.58; is_night=True, on_time_pct=80.31","SELECT is_night, ROUND(100*AVG(on_time::INT),2) AS on_time_pct FROM m WHERE since_launch GROUP BY is_night ORDER BY is_night"
+6,"is_night=False, margin_per_order=97.17; is_night=True, margin_per_order=-21.52","SELECT is_night, ROUND(AVG(margin),2) AS margin_per_order FROM p GROUP BY is_night ORDER BY is_night"
+7,"city=Hyderabad, night_margin=-52.14","SELECT city, ROUND(AVG(margin),2) AS night_margin FROM p WHERE is_night GROUP BY city ORDER BY night_margin LIMIT 1"
+8,repeat_pct=85.72,"SELECT ROUND(100*AVG((n>=2)::INT),2) AS repeat_pct FROM (SELECT customer_id, COUNT(*) AS n FROM m WHERE since_launch AND is_night GROUP BY customer_id)"
+9,"is_night=False, refund_pct=1.81; is_night=True, refund_pct=2.72","SELECT is_night, ROUND(100*SUM(refund_gmv)/SUM(gmv),2) AS refund_pct FROM m WHERE since_launch GROUP BY is_night ORDER BY is_night"
+10,duplicates=3685,"SELECT COUNT(*) - COUNT(DISTINCT (order_id, status)) AS duplicates FROM r WHERE NOT is_test"
+11,utc_rows=102224,SELECT COUNT(*) AS utc_rows FROM r WHERE created_at::VARCHAR LIKE '%Z'
+12,"free=0.7467, control=0.6501, lift_pct=14.85","WITH n AS (SELECT customer_id, COUNT(*) AS k FROM m WHERE since_launch AND is_night GROUP BY customer_id),
+g AS (SELECT experiment_group, SUM(COALESCE(k,0))*1.0/COUNT(*) AS per_user FROM e LEFT JOIN n USING (customer_id) GROUP BY experiment_group)
+SELECT ROUND(f.per_user,4) AS free, ROUND(c.per_user,4) AS control, ROUND(100*(f.per_user/c.per_user-1),2) AS lift_pct
+FROM g f, g c WHERE f.experiment_group='free_delivery' AND c.experiment_group='control'"
